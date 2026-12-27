@@ -72,7 +72,7 @@ textarea{height:auto;padding:8px}
 #sheet{max-height:min(380px,44vh);overflow-y:auto;background:var(--paper);border-radius:18px;padding:12px 16px 14px;box-shadow:0 3px 18px rgba(20,26,44,.3)}
 #sheet header{display:flex;align-items:center;gap:10px;margin-bottom:6px}
 h2{margin:0;font:400 21px/1.25 var(--j);flex:1}
-#sheet p,#ri p{margin:4px 0}.mt{margin-top:12px!important;font-weight:600}
+#sheet p,#ri p{margin:4px 0}#sheet ul.rules{margin:6px 0 8px;padding-left:20px;line-height:1.5}#sheet ul.rules li{margin:3px 0}#log .fbr{justify-content:center;margin:8px 0 4px}.mt{margin-top:12px!important;font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .tag{display:inline-block;padding:1px 10px;border-radius:8px;font-size:14px;font-weight:600;background:#d9f2df;color:#14512d}.tag.no{background:#ffe0e0;color:#8a1c2c}.tag.ask{background:#ebe6f5;color:#4b3a77}
 .src{font-size:13px;color:var(--sub)}
@@ -107,7 +107,7 @@ h2{margin:0;font:400 21px/1.25 var(--j);flex:1}
 .trs{display:block;width:100%;text-align:left;border:0;background:none;padding:2px 0 4px;margin:0;font:inherit;font-size:13px;color:var(--sub);min-height:0;box-shadow:none;cursor:pointer}.trs b{color:#2f6fd0;font-weight:700}.mh{font:400 18px/1.3 var(--j);margin:14px 0 6px}.mn{display:grid;gap:8px}.mi{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 10px;border:1px solid #eadfce;border-radius:14px;background:#fffaf2}.mi p{margin:0!important}.mi .nm{font-weight:700;color:#3a2a20}.mi .pr{font-size:14px;color:#7f604c}.rk{display:inline-block;background:#e5775a;color:#fff;border-radius:8px;padding:1px 7px;font-size:12px;margin-right:2px}.mi button{white-space:nowrap}#cto{max-width:52%;font:inherit;font-size:14px;padding:6px 8px;border-radius:10px;border:1px solid #d6c9b8;background:#fff;color:#3a2a20;min-height:36px}#ci:disabled{background:#f1ece4}#cf .go:disabled{opacity:.45}.nk{display:grid;gap:4px;margin:2px 0 10px;font-size:15px}.nk input{font:inherit;font-size:16px;padding:10px 12px;border:1px solid #d6c9b8;border-radius:12px;background:#fff;color:#3a2a20}.nk small{color:var(--sub);font-size:13px}.m b.rl{color:#2f8f6a}.dn{display:flex;align-items:center;gap:10px;margin:4px 0 10px;font-size:15px;color:var(--sub)}.dn span{display:flex;align-items:center;gap:6px}.dn b{color:#d39a3c}.kind{font-size:14px;color:var(--sub);margin:0 0 2px!important}.list{display:grid;gap:6px;margin-top:8px}.list button{justify-content:flex-start;white-space:normal;text-align:left}.pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#sheet .row button{white-space:normal}.pick button{padding:4px;display:grid;justify-items:center;font-size:14px}
 #chat{background:rgba(255,255,255,.96);border-radius:18px;box-shadow:0 3px 18px rgba(20,26,44,.3);overflow:hidden}
 #chat header{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 12px;border-bottom:1px solid var(--line)}
-#cw{flex:1;display:flex;align-items:center;gap:8px;font:400 16px/1.2 var(--j)}
+#cw{flex:1;display:flex;align-items:center;gap:8px;font:400 16px/1.2 var(--j)}#cw{min-width:0}#cw span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#cw canvas{flex:none}
 #chat header button{min-height:36px;padding:4px 10px;font-size:14px;border:0;color:var(--sub)}
 #log{height:92px;overflow-y:auto;padding:6px 12px;background:#e9eef7}
 #chat.big #log{height:min(320px,42vh)}
@@ -1059,6 +1059,7 @@ function msg(c,m,s){c.log.push({m,s,t:now()});if(c.log.length>60)c.log.shift();i
 function drawLog(){
   const out=[];let p=null;for(const l of who.log){const g=p&&p.m===l.m&&p.n===l.n;out.push(mkEl('div',{className:'m '+(l.m?'r':'l')},...(l.m?(g?[]:[mkEl('b',{},'나')]):(g?[]:[mkEl('b',l.real?{className:'rl'}:{},l.n||who.n)])),mkEl('div',{},mkEl('span',{},l.s),mkEl('time',{},l.t))));p=l}
   if(who.typ)out.push(mkEl('div',{className:'m l'},mkEl('div',{},mkEl('span',{className:'ty'},'입력 중…'))));
+  if(who.all&&typeof netBar==='function'){try{const nb=netBar();if(nb)out.push(nb)}catch(e){}}
   if(!out.length)out.push(mkEl('p',{className:'hint'},who.all?'친구를 누르면 그 친구와 이야기할 수 있어.':`${who.n}에게 먼저 말을 걸어 봐.`));logE.replaceChildren(...out);logE.scrollTop=1e6;
 }
 function setWho(c){who=c;$('cw').replaceChildren(...(c.all?[]:[avatar(c.k)]),mkEl('span',{},c.n));$('cm').hidden=!!c.all;$('ci').placeholder=c.all?'주변 친구들에게 말하기':`${c.n}에게 말하기`;drawLog();chatRefresh()}
@@ -1066,9 +1067,9 @@ function reply(c,s,inAll){
   const r=BOT.find(b=>b[0].test(s)),t=any(r?r[1]:ELSE).replace('#',c.n);if(!inAll){c.typ=1;if(c===who)drawLog()}
   later(.9+Math.random()*.9,()=>{c.typ=0;if(inAll){crowd.log.push({m:0,s:t,n:c.n,t:now()});if(who===crowd)drawLog()}else msg(c,0,t);talk(c,t);c.hop=.7;c.fl=me.x<c.x;if(r&&r[2]===1)c.with=240;if(r&&r[2]===2)c.with=0});
 }
-$('cf').onsubmit=e=>{e.preventDefault();const s=$('ci').value.trim();if(!s||!canTalk())return;$('ci').value='';msg(who,1,s);talk(me,s);me.wave=1.2;if(who.real){netSay(s,who.peer);return}if(who.all){netSay(s);const n=(room?room.fr:pals.filter(p=>Math.hypot(p.x-me.x,p.y-me.y)<300)).slice(0,2);if(n.length)n.forEach((p,i)=>later(i*.8,()=>reply(p,s,1)));else if(!netList().length)later(.8,()=>msg(crowd,0,FAKE_PEOPLE?'가까이에 친구가 없어. 조금 걸어가 봐.':'지금 접속한 사람이 없어. 친구에게 이 지도 링크를 보내서 불러 봐.'))}else reply(who,s)};
+$('cf').onsubmit=e=>{e.preventDefault();const s=tidy($('ci').value.trim());if(!s||!canTalk())return;if(PRIV.test(s)){msg(who,0,'전화번호나 주민번호처럼 보이는 말은 보낼 수 없어. 개인정보는 지켜 줘.');return}$('ci').value='';msg(who,1,s);talk(me,s);me.wave=1.2;if(who.real){netSay(s,who.peer);return}if(who.all){netSay(s);const n=(room?room.fr:pals.filter(p=>Math.hypot(p.x-me.x,p.y-me.y)<300)).slice(0,2);if(n.length)n.forEach((p,i)=>later(i*.8,()=>reply(p,s,1)));else if(!netList().length)later(.8,()=>msg(crowd,0,FAKE_PEOPLE?'가까이에 친구가 없어. 조금 걸어가 봐.':'지금 접속한 사람이 없어. 친구에게 이 지도 링크를 보내서 불러 봐.'))}else reply(who,s)};
 $('cx').onclick=()=>{const c=$('chat'),b=c.classList.toggle('big');$('cx').textContent=b?'작게':'크게';logE.scrollTop=1e6};
-$('cm').onclick=()=>{const p=who;open(p.n,avatar(p.k,44),mkEl('p',{},'연습용 친구야. 컴퓨터가 정해진 말로 대답해.'),mkEl('div',{className:'row'},btn(p.with>0?'그만 걷기':'같이 걷기',()=>{p.with=p.with>0?0:600;close();talk(p,p.with?'좋아, 가자!':'또 만나!')},'go'),btn('차단',()=>{pals=pals.filter(x=>x!==p);setWho(crowd);open('차단했어',null,mkEl('p',{},p.n+'는 이제 안 보여.'),mkEl('div',{className:'row'},btn('되돌리기',()=>{pals.push(p);close()})))}),btn('신고',()=>open('신고하기',null,mkEl('p',{},'진짜 앱에서는 여기서 이유를 골라 운영자에게 보내. 맛보기라서 실제로 보내지는 않아.')))))};
+$('cm').onclick=()=>{const p=who;if(p.real){realTap(p);return}open(p.n,avatar(p.k,44),mkEl('p',{},'연습용 친구야. 컴퓨터가 정해진 말로 대답해.'),mkEl('div',{className:'row'},btn(p.with>0?'그만 걷기':'같이 걷기',()=>{p.with=p.with>0?0:600;close();talk(p,p.with?'좋아, 가자!':'또 만나!')},'go'),btn('차단',()=>{pals=pals.filter(x=>x!==p);setWho(crowd);open('차단했어',null,mkEl('p',{},p.n+'는 이제 안 보여.'),mkEl('div',{className:'row'},btn('되돌리기',()=>{pals.push(p);close()})))}),btn('신고',()=>open('신고하기',null,mkEl('p',{},'진짜 앱에서는 여기서 이유를 골라 운영자에게 보내. 맛보기라서 실제로 보내지는 않아.')))))};
 // ===== 정보 카드 =====
 const sheet=$('sheet');
 function open(title,im,...k){sheet.classList.remove('pl');const h=mkEl('header');if(im)h.append(im);h.append(mkEl('h2',{},title),btn('닫기',close));sheet.replaceChildren(h,...k);sheet.hidden=false;sheet.scrollTop=0}
@@ -1753,11 +1754,18 @@ function gpsStep(dt){const dx=TRIPS.gx-me.x,dy=TRIPS.gy-me.y,l=Math.hypot(dx,dy)
 // ===== 진짜 사람 만나기 =====
 // 같은 지도를 지금 열어 둔 사람끼리 room 기능으로 위치, 색, 말풍선을 주고받아.
 // room을 쓸 수 없는 곳(내 컴퓨터, 로그인 안 한 사람)에서는 혼자 하는 지도로 그대로 동작해.
-const NET={me:null,room:null,ppl:new Map(),block:new Set(),seq:0,sid:0,s:null,w:0,acc:0,last:'',nick:''};
+const NET={me:null,room:null,ppl:new Map(),block:new Set(),bn:{},seq:0,sid:0,s:null,w:0,acc:0,iv:.12,last:'',nick:''};
 const clean=(s,n)=>String(s==null?'':s).replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,'').trim().slice(0,n);
-try{NET.nick=clean(JSON.parse(localStorage.getItem('masil-nick')||'""'),8)}catch(e){}
+// 욕은 별표로 가리고, 전화번호·주민번호처럼 보이는 말은 보내지 않아
+const BAD=/(씨\s*발|시\s*발|ㅅ\s*ㅂ|ㅆ\s*ㅂ|병\s*신|ㅂ\s*ㅅ|좆|존\s*나|개\s*새\s*끼|개\s*색\s*기|개\s*세\s*끼|지\s*랄|ㅈ\s*ㄹ|썅|느\s*금|니\s*애\s*미|fuck|shit|bitch)/gi;
+const tidy=s=>String(s).replace(BAD,m=>'*'.repeat(Math.min(4,Math.max(2,m.replace(/\s/g,'').length))));
+const PRIV=/01[016789][\s.\-]?\d{3,4}[\s.\-]?\d{4}|\d{6}[\s\-]?[1-4]\d{6}/;
+try{NET.nick=tidy(clean(JSON.parse(localStorage.getItem('masil-nick')||'""'),8))}catch(e){}
+// 가린 사람은 이 기기에 기억해 둬 (친구 설정에서 다시 보이게 할 수 있어)
+try{const b=JSON.parse(localStorage.getItem('masil-block')||'[]');if(Array.isArray(b))for(const a of b.slice(-200))if(Array.isArray(a)&&typeof a[0]==='string'){NET.block.add(a[0]);NET.bn[a[0]]=clean(a[1],8)}}catch(e){}
+const keepBlock=()=>{try{localStorage.setItem('masil-block',JSON.stringify([...NET.block].slice(-200).map(p=>[p,NET.bn[p]||''])))}catch(e){}};
 if(!NET.nick)NET.nick='마실이'+(10+Math.floor(Math.random()*90));
-const keepNick=v=>{NET.nick=clean(v,8)||NET.nick;try{localStorage.setItem('masil-nick',JSON.stringify(NET.nick))}catch(e){}};
+const keepNick=v=>{NET.nick=tidy(clean(v,8))||NET.nick;try{localStorage.setItem('masil-nick',JSON.stringify(NET.nick))}catch(e){}};
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 function netList(){const o=[];for(const c of NET.ppl.values())if(!c.away&&!NET.block.has(c.peer))o.push(c);return o}
 function netCount(){const n=netList().length;crowd.n=n?`주변 친구들 · 진짜 사람 ${n}명`:'주변 친구들';if(who.real&&(!NET.ppl.has(who.peer)||NET.block.has(who.peer)))setWho(crowd);else if(who===crowd)setWho(crowd)}
@@ -1766,11 +1774,11 @@ function netPeer(p){
   const s=q.s&&typeof q.s==='object'?q.s:null,w=+q.w||0;let c=NET.ppl.get(p.peer);
   if(!c){c=mk('이웃','cream',NET.seq++%8,[cl(x,0,W),cl(y,0,H)]);Object.assign(c,{real:1,peer:p.peer,sid:s?s.i:0,wid:w,wait:1e9});c.x=c.tx=cl(x,0,W);c.y=c.ty=cl(y,0,H);NET.ppl.set(p.peer,c)}
   c.tx=cl(x,0,W);c.ty=cl(y,0,H);c.k=K[q.k]?q.k:'cream';c.m=['walk','baby','chair'].includes(q.m)?q.m:'walk';c.lamp=!!q.l;c.pf=q.f?1:0;c.away=!!q.sh||!!q.hm;c.shop=q.hm?'h:'+clean(q.hm,60):q.sh?(q.sh|0)-1:-1;c.hd=q.hd?homeSan(q.hd):null;c.rx=isFinite(+q.rx)&&+q.rx>0?cl(+q.rx,30,610):300;c.tb=cl(q.tb|0,0,99);
-  const n=clean(q.n,8)||'이웃';if(n!==c.n){c.n=n;document.fonts&&document.fonts.load('11px Jua',n).catch(()=>{})}
+  const n=tidy(clean(q.n,8))||'이웃';if(n!==c.n){c.n=n;document.fonts&&document.fonts.load('11px Jua',n).catch(()=>{})}
   if(w!==c.wid){c.wid=w;c.wave=1.6;c.hop=.5}
   if(s&&s.i!==c.sid&&s.inv){c.sid=s.i;if(s.to===NET.me&&!NET.block.has(c.peer))homeInvited(c)}
-  else if(s&&s.i!==c.sid&&typeof s.tt==='string'){c.sid=s.i;const t=clean(s.t,80);if(t&&!NET.block.has(c.peer)&&s.tt===tableKey())tableRecv(c,t)}
-  else if(s&&s.i!==c.sid){c.sid=s.i;const t=clean(s.t,80),to=typeof s.to==='string'?s.to:null;
+  else if(s&&s.i!==c.sid&&typeof s.tt==='string'){c.sid=s.i;const t=tidy(clean(s.t,80));if(t){c.rec=(c.rec||[]).concat(t).slice(-5)}if(t&&!NET.block.has(c.peer)&&s.tt===tableKey())tableRecv(c,t)}
+  else if(s&&s.i!==c.sid){c.sid=s.i;const t=tidy(clean(s.t,80)),to=typeof s.to==='string'?s.to:null;if(t&&(!to||to===NET.me))c.rec=(c.rec||[]).concat(t).slice(-5);
     // 다른 사람에게 보낸 말은 내 화면에 띄우지 않아
     if(t&&!NET.block.has(c.peer)&&(!to||to===NET.me)){document.fonts&&document.fonts.load('17px Jua',t).catch(()=>{});talk(c,t,4);c.hop=.6;
       if(to){msg(c,0,t);if(who!==c){crowd.log.push({m:0,n:c.n+' → 나',s:t,t:now(),real:1});if(crowd.log.length>60)crowd.log.shift();if(who===crowd)drawLog()}}
@@ -1780,21 +1788,72 @@ function netStep(dt){
   for(const c of NET.ppl.values()){const dx=c.tx-c.x,dy=c.ty-c.y,l=Math.hypot(dx,dy);
     if(l>400){c.x=c.tx;c.y=c.ty;c.mv=false}else if(l>1.5){const v=Math.min(l,Math.max(200,l*6)*dt);c.x+=dx/l*v;c.y+=dy/l*v;c.mv=true;if(Math.abs(dx)>.5)c.fl=dx<0}else{c.mv=false;c.fl=c.pf}
     for(const k of['hop','wave','sayT'])if(c[k]>0)c[k]-=dt}
-  if(!NET.room)return;NET.acc+=dt;if(NET.acc<.12)return;NET.acc=0;
+  if(!NET.room)return;NET.acc+=dt;if(NET.acc<NET.iv)return;NET.acc=0;
   const o={x:Math.round(me.x),y:Math.round(me.y),k:me.k,m:me.m,f:me.fl?1:0,l:me.lamp?1:0,n:NET.nick,sh:room&&!room.home?room.b.i+1:0,hm:room&&room.home?(room.own?NET.me||'':room.host):'',hd:room&&room.home&&room.own?homeCompact():undefined,rx:room?Math.round(room.x):0,tb:room?myTbCode():0,w:NET.w,s:NET.s};
   const j=JSON.stringify(o);if(j!==NET.last){NET.last=j;NET.room.presence(o).catch(()=>{NET.last=''})}
 }
-function netSay(t,to,tt){t=clean(t,80);if(t)NET.s=Object.assign({i:++NET.sid,t},to?{to}:{},tt?{tt}:{})}
+function netSay(t,to,tt){t=tidy(clean(t,80));if(t)NET.s=Object.assign({i:++NET.sid,t},to?{to}:{},tt?{tt}:{})}
 function realTap(c){
   me.fl=c.x<me.x;const inR=!!(room&&c.shop===room.b.i);let near=null;
   if(inR&&c.tb>0&&room.seat){const tb=room.seat.T[(c.tb-1)>>1];if(tb&&!(me.rr&&me.rr.seat&&me.rr.seat.tb===tb)){const j=freeAt(tb,0);if(j>=0)near=()=>{close();sitAt(tb,j)}}}
   open(c.n,avatar(c.k,44),mkEl('p',{},inR?(room.home?'집 안에 같이 있는 진짜 사람이야.':'이 가게에 같이 있는 진짜 사람이야.')+(near?' 옆자리가 비어 있어. 앉으면 테이블 잡담창이 열려.':''):'지금 이 지도를 열어 둔 진짜 사람이야. 아래 대화창에서 하는 말은 지금 접속한 모든 사람에게 보여.'),
-    mkEl('div',{className:'row'},...(near?[btn('옆자리에 앉기',near,'go')]:[]),btn('손 흔들기',()=>{NET.w++;me.wave=1.6;close()}),btn('말 걸기',()=>{close();if(room)chatMini(false);setWho(inR?c:crowd);$('ci').focus()}),btn('가리기',()=>{NET.block.add(c.peer);close();netCount();msg(crowd,0,`${c.n} 님을 가렸어. 다시 들어오면 보여.`)})));
+    mkEl('div',{className:'row'},...(near?[btn('옆자리에 앉기',near,'go')]:[]),btn('손 흔들기',()=>{NET.w++;me.wave=1.6;close()}),btn('말 걸기',()=>{close();if(room)chatMini(false);setWho(inR?c:crowd);$('ci').focus()}),...(NET.room&&NET.room.report?[btn('신고',()=>fbReport(c))]:[]),btn('가리기',()=>{close();blockPeer(c)})));
 }
-function netInit(){claude.use('room').then(r=>{if(!r)return;NET.room=r;NET.last='';
-  r.onPeers(ch=>{const mine=ch.peers.find(p=>p.sameTab);if(mine)NET.me=mine.peer;for(const p of ch.left)NET.ppl.delete(p.peer);for(const p of ch.peers)if(!p.sameTab&&p.kind==='viewer')netPeer(p);for(const k of[...NET.ppl.keys()])if(!ch.peers.some(p=>p.peer===k))NET.ppl.delete(k);netCount();chatRefresh()},()=>{NET.room=null;NET.ppl.clear();netCount();chatRefresh()})
-}).catch(()=>{})}
-(function tryNet(n){try{if(window.claude&&typeof window.claude.use==='function'){netInit();return}}catch(e){}if(n<20)setTimeout(()=>tryNet(n+1),500);else{const L=typeof crowd!=='undefined'&&crowd.log&&crowd.log.find(x=>x.n==='알림');if(L&&!/앱에서는/.test(L.s)){L.s='이 화면에서는 친구랑 같이 다니기가 안 돼. 친구 기능은 claude.ai 링크로 열었을 때만 돼.';try{drawLog()}catch(e){}}}})(0);
+function blockPeer(c,quiet){NET.block.add(c.peer);NET.bn[c.peer]=c.n;keepBlock();netCount();chatRefresh();if(!quiet)msg(crowd,0,FB.mode?`${c.n} 님을 가렸어. 친구 설정에서 다시 보이게 할 수 있어.`:`${c.n} 님을 가렸어.`)}
+function netUse(r,onEnd){NET.room=r;NET.last='';
+  r.onPeers(ch=>{const mine=ch.peers.find(p=>p.sameTab);if(mine)NET.me=mine.peer;for(const p of ch.left)NET.ppl.delete(p.peer);for(const p of ch.peers)if(!p.sameTab&&p.kind==='viewer')netPeer(p);for(const k of[...NET.ppl.keys()])if(!ch.peers.some(p=>p.peer===k))NET.ppl.delete(k);netCount();chatRefresh()},()=>{NET.room=null;NET.ppl.clear();netCount();chatRefresh();onEnd&&onEnd()})}
+function netInit(){claude.use('room').then(r=>{if(r)netUse(r)}).catch(()=>{})}
+
+// ===== claude.ai 밖에서 친구 만나기: Firebase =====
+// 깃허브 링크와 안드로이드 앱에서는 Firebase 실시간 데이터베이스로 자리와 말을 주고받아.
+// 로그인 없이 이 기기에 만든 익명 번호만 쓰고, 이름이나 연락처는 모으지 않아. 약속에 동의해야 켜져.
+const FBC={apiKey:'AIzaSyDRHgdrOgHDsHkqGSF-o2dIfqRY_3rb4h0',authDomain:'dongne-masil-60ddc.firebaseapp.com',databaseURL:'https://dongne-masil-60ddc-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'dongne-masil-60ddc',storageBucket:'dongne-masil-60ddc.firebasestorage.app',messagingSenderId:'1035155210005',appId:'1:1035155210005:web:e5d29608e305b0ae2af31c'};
+const FB={mode:false,st:'',r:null};
+const fbAgreed=()=>{try{return localStorage.getItem('masil-fb-ok')==='1'}catch(e){return false}};
+function fbLib(){return new Promise((ok,no)=>{if(window.firebase&&firebase.database&&firebase.auth)return ok();const s=document.createElement('script');s.src='fb.lib.js';s.onload=()=>window.firebase&&firebase.database?ok():no(new Error('lib'));s.onerror=()=>no(new Error('lib'));document.head.appendChild(s)})}
+async function fbRoom(){
+  await fbLib();
+  if(!firebase.apps.length)firebase.initializeApp(FBC);
+  if(!FB.emu&&/[?&]emu\b/.test(location.search)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){FB.emu=1;firebase.auth().useEmulator('http://127.0.0.1:9099');firebase.database().useEmulator('127.0.0.1',9000)}
+  const auth=firebase.auth();if(/[?&]guest\b/.test(location.search))await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+  const u=auth.currentUser||(await auth.signInAnonymously()).user,db=firebase.database(),TS=firebase.database.ServerValue.TIMESTAMP;db.goOnline();
+  const mine=db.ref('p/'+u.uid),all=db.ref('p'),offR=db.ref('.info/serverTimeOffset'),conR=db.ref('.info/connected'),P=new Map();
+  let off=0,cb=null,bye=null,last=null,dead=false,q=0,hb=0;const lq=[];
+  const emit=left=>{if(left)lq.push(...left);if(q||dead)return;q=setTimeout(()=>{q=0;if(!cb||dead)return;const t=Date.now()+off,peers=[{peer:u.uid,sameTab:true,kind:'self'}];for(const[k,v]of P)if(t-v.t<80000)peers.push({peer:k,kind:'viewer',presence:v.p});cb({peers,left:lq.splice(0)})},60)};
+  const put=()=>last?mine.set({j:last,t:TS}):Promise.resolve();
+  const got=s=>{if(s.key===u.uid)return;const v=s.val()||{};let p=null;try{p=JSON.parse(v.j)}catch(e){}if(!p||typeof p!=='object'||Array.isArray(p))return;P.set(s.key,{p,t:+v.t||0});emit()};
+  function stop(){if(dead)return;dead=true;clearInterval(hb);clearTimeout(q);all.off();offR.off();conR.off();mine.onDisconnect().cancel().catch(()=>{});mine.remove().catch(()=>{}).then(()=>{try{db.goOffline()}catch(e){}})}
+  const fail=()=>{if(dead)return;stop();bye&&bye()};
+  offR.on('value',s=>{off=+s.val()||0});
+  conR.on('value',s=>{if(s.val()&&!dead){mine.onDisconnect().remove().catch(()=>{});put().catch(()=>{})}});
+  all.on('child_added',got,fail);all.on('child_changed',got);all.on('child_removed',s=>{if(P.delete(s.key))emit([{peer:s.key}])});
+  hb=setInterval(()=>{put().catch(()=>{});emit()},25000);
+  return{uid:u.uid,stop,
+    presence(o){let j=JSON.stringify(o);if(j.length>4000)j=JSON.stringify(Object.assign({},o,{hd:undefined}));if(j.length>4000)return Promise.reject(new Error('big'));last=j;return put()},
+    onPeers(f,c){cb=f;bye=c;emit()},
+    report(who,n,m){const k=db.ref('r').push().key;return db.ref().update({['r/'+k]:{by:u.uid,who:String(who).slice(0,128),n:String(n).slice(0,8),m:String(m).slice(0,600),t:TS},['rl/'+u.uid]:TS})}};
+}
+const FB_RULES=['별명만 써 줘. 실명, 전화번호, 주소, 학교, 사진 같은 개인정보는 말하지도 묻지도 마.','욕설, 괴롭힘, 따돌림, 차별하는 말, 야한 말, 광고, 도배, 불법적인 이야기는 안 돼.','싫은 사람은 그 사람을 눌러 가리기를 하면 안 보여. 신고하면 운영자가 확인해서 접속을 막을 수 있어.','보낸 말은 저장해 두지 않아. 다음 말을 하거나 나가면 지워져. 신고할 때만 그 사람의 최근 말 몇 개가 운영자에게 보내져.','로그인 없이 쓰도록 이 기기에 익명 번호를 하나 만들어. 이름, 연락처, 실제 위치는 모으지 않아.','만 14세 미만이면 보호자와 함께 써 줘.'];
+function fbNote(t){const L=crowd.log.find(x=>x.n==='알림');if(!L)return;L.s=t||(FB.st==='on'?'친구 기능이 켜져 있어. 지금 동네마실을 연 진짜 사람만 보여. 친구에게 링크나 앱을 알려 주면 같이 다닐 수 있어.':FB.st==='wait'?'친구 기능에 연결하는 중이야…':'친구 기능을 켜면 지금 동네마실을 연 다른 사람들과 같이 걷고 이야기할 수 있어. 아래 버튼을 눌러 약속을 읽고 켜 줘.');if(who===crowd)drawLog()}
+function netBar(){if(!FB.mode)return null;if(FB.st==='wait')return null;return mkEl('div',{className:'row fbr'},FB.st==='on'?btn('친구 설정',fbSet):btn('친구 기능 켜기',()=>fbAsk(),'go'))}
+function fbOn(){if(NET.room||FB.st==='wait'||FB.st==='on')return;FB.st='wait';fbNote();
+  fbRoom().then(r=>{FB.r=r;FB.st='on';NET.iv=.3;netUse(r,()=>{FB.r=null;FB.st='err';fbNote('친구 기능 연결이 끊겼어. 아래 버튼으로 다시 켜 봐.')});fbNote()})
+  .catch(()=>{FB.st='err';fbNote('친구 기능에 연결하지 못했어. 인터넷 연결을 확인하고 아래 버튼으로 다시 해 봐.')})}
+function fbOff(){const r=FB.r;FB.r=null;FB.st='off';NET.room=null;NET.ppl.clear();if(r)r.stop();try{localStorage.setItem('masil-fb-ok','0')}catch(e){}netCount();chatRefresh();fbNote()}
+function fbAsk(view){open('친구 기능 약속',null,mkEl('p',{},'친구 기능을 켜면 지금 동네마실을 연 사람들에게 내 캐릭터, 별명, 지도 위 자리, 내가 보낸 말이 보여.'),mkEl('ul',{className:'rules'},...FB_RULES.map(t=>mkEl('li',{},t))),
+  mkEl('div',{className:'row'},...(view?[btn('닫기',close)]:[btn('약속하고 켜기',()=>{try{localStorage.setItem('masil-fb-ok','1')}catch(e){}close();fbOn()},'go'),btn('나중에',close)])))}
+function fbSet(){const bl=[...NET.block].filter(p=>NET.bn[p]!==undefined).slice(-30);
+  open('친구 설정',null,mkEl('p',{},FB.st==='on'?`친구 기능이 켜져 있어. 지금 접속한 진짜 사람 ${realIn().length}명.`:'친구 기능이 꺼져 있어.'),
+    mkEl('p',{className:'mt'},'가린 사람'),bl.length?mkEl('div',{className:'row'},...bl.map(p=>btn((NET.bn[p]||'이웃')+' 다시 보기',()=>{NET.block.delete(p);delete NET.bn[p];keepBlock();netCount();chatRefresh();fbSet()}))):mkEl('p',{},'가린 사람이 없어.'),
+    mkEl('div',{className:'row'},btn('약속 다시 보기',()=>fbAsk(1)),FB.st==='on'?btn('친구 기능 끄기',()=>{close();fbOff()}):btn('친구 기능 켜기',()=>{close();fbAsk()},'go')))}
+function fbReport(c){const R=['욕설·괴롭힘','개인정보를 묻거나 퍼뜨림','야한 말·불쾌한 내용','광고·도배','기타'];
+  open('신고하기',avatar(c.k,44),mkEl('p',{},`${c.n} 님을 신고하는 이유를 골라 줘. 이 사람이 최근에 한 말 몇 개가 운영자에게 같이 보내지고, 이 사람은 내 화면에서 가려져.`),
+    mkEl('div',{className:'row'},...R.map(r=>btn(r,()=>{if(!NET.room||!NET.room.report)return;NET.room.report(c.peer,c.n,r+' | '+(c.rec||[]).join(' / ')).then(()=>{blockPeer(c,1);open('신고했어',null,mkEl('p',{},'알려 줘서 고마워. 운영자가 확인해. 이 사람은 이제 안 보여. 친구 설정에서 다시 보이게 할 수 있어.'))}).catch(()=>open('신고하지 못했어',null,mkEl('p',{},'신고는 20초에 한 번만 할 수 있어. 잠시 뒤에 다시 해 줘. 인터넷 연결도 확인해 줘.')))}))))}
+function fbMode(){if(NET.room||FB.mode)return;FB.mode=true;FB.st='off';if(fbAgreed())fbOn();else fbNote()}
+const FB_NOW=/DongneMasilApp/.test(navigator.userAgent)||/(^|\.)github\.io$/.test(location.hostname)||/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+(function tryNet(n){try{if(window.claude&&typeof window.claude.use==='function'){netInit();return}}catch(e){}
+  if(FB_NOW&&/^https?:$/.test(location.protocol)){setTimeout(fbMode,0);return}
+  if(n<20)setTimeout(()=>tryNet(n+1),500);else if(/^https?:$/.test(location.protocol))fbMode()})(0);
 
 // ===== 받는 사람 고르기: 나 자신 말고, 지금 있는 사람에게만 보내 =====
 // 가게 안에서는 같이 들어온 친구나 지금 접속한 진짜 사람에게만 보낼 수 있어. 아무도 없으면 보내기를 꺼 둬.
@@ -2158,7 +2217,7 @@ function draw(t){
   BUB.length=0;for(const c of[...list].sort((a,b)=>(b.me?1:0)-(a.me?1:0)||b.sp[1]-a.sp[1]))bubble(c);
   if(trip){const e=trip.p[trip.p.length-1],a=trip.p[0];for(const[q,c,l]of[[a,'#3d7be0','출발'],[e,'#e5775a','도착']]){const s=project(q[0],q[1]);if(!s)continue;g.save();g.translate(s[0],s[1]);g.scale(.8,.8);g.fillStyle=c;g.beginPath();g.arc(0,-30,14,Math.PI*.85,Math.PI*2.15);g.lineTo(0,0);g.fill();g.fillStyle='#fff8ec';g.beginPath();g.arc(0,-31,5.5,0,TAU);g.fill();g.fillStyle=c;g.beginPath();g.roundRect(-19,-70,38,20,10);g.fill();g.fillStyle='#fff';g.font=`700 12px ${MF}`;g.textAlign='center';g.textBaseline='middle';g.fillText(l,0,-60);g.restore()}}
 }
-setWho(crowd);crowd.log.push(FAKE_PEOPLE?{m:0,n:'두부',s:'캠퍼스타운역에 온 걸 환영해! 나를 누르면 이야기할 수 있어.',t:now()}:{m:0,n:'알림',s:/DongneMasilApp/.test(navigator.userAgent)?'앱에서는 아직 친구랑 같이 다니기가 안 돼. 친구 기능은 claude.ai 링크로 열었을 때만 돼.':'지금 이 지도에 들어와 있는 진짜 사람만 보여. 친구에게 링크를 보내면 같이 다닐 수 있어.',t:now()});drawLog();
+setWho(crowd);crowd.log.push(FAKE_PEOPLE?{m:0,n:'두부',s:'캠퍼스타운역에 온 걸 환영해! 나를 누르면 이야기할 수 있어.',t:now()}:{m:0,n:'알림',s:/DongneMasilApp/.test(navigator.userAgent)?'친구 기능을 준비하는 중이야…':'지금 이 지도에 들어와 있는 진짜 사람만 보여. 친구에게 링크를 보내면 같이 다닐 수 있어.',t:now()});drawLog();
 if(FAKE_PEOPLE)later(1,()=>{talk(pals[0],'안녕! 처음 왔어?',4);pals[0].wave=2;pals[0].path=[];pals[0].wait=16});
 document.fonts&&document.fonts.load('17px Jua',[...new Set(JSON.stringify([PL.map(p=>[p.n,p.m]),LINE,pals.map(p=>p.n),'밤이 됐어! 등불이로 변신!아침이 됐어! 마실이로 돌아왔어',BOT.map(b=>b[1]),ELSE,M.stop.map(s=>s[2])])+'나턱있음없몰라도착메뉴판은네이버에서확인MENU캠퍼스타운동막테크노파크주방창밖오늘의0123456789,.!?~')].join('')).then(()=>{fontOK=1}).catch(()=>{});
 let last=performance.now();const loop=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;step(dt);if(room)drawRoom(dt,n/1000);else draw(n/1000);requestAnimationFrame(loop)};requestAnimationFrame(loop);
