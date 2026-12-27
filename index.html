@@ -128,6 +128,24 @@ h2{margin:0;font:400 21px/1.25 var(--j);flex:1}
 @media(min-width:761px){#app.in #dock{right:calc(40% + 8px)}#ri{padding-bottom:20px;max-height:calc(100% - 10px)}}
 @media(max-width:760px){#rb{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:100%}#tools{width:100%}#tools button{flex:1 1 auto;padding:6px 8px;min-height:40px}#nav{max-width:none}}
 @media(max-width:760px),(max-height:700px){#log{height:62px}#chat header button{min-height:32px}#cf{padding:5px 8px}}
+
+/* 주변 친구들 창: 작고 반투명하게 */
+#dock>#chat{width:min(340px,100%)}
+#chat{background:rgba(255,255,255,.42);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.55);border-radius:14px;box-shadow:0 2px 10px rgba(20,26,44,.16)}
+#chat header{padding:2px 4px 2px 10px;gap:4px;border-bottom:1px solid rgba(255,255,255,.45)}
+#cw{font-size:14px;gap:6px}
+#chat header button{min-height:26px;padding:2px 8px;font-size:12px;background:rgba(255,255,255,.55);box-shadow:none}
+#cto{min-height:28px;height:28px;font-size:12.5px;padding:2px 6px;background:rgba(255,255,255,.7)}
+#log{height:54px;padding:3px 10px;background:transparent}
+#chat.big #log{height:min(260px,36vh)}
+#log .m b{font-size:11.5px;margin:1px 4px;text-shadow:0 0 3px #fff,0 0 2px #fff}
+#log .m span{font-size:13px;padding:4px 10px;background:rgba(255,255,255,.85)}
+#log .m time{font-size:11px;text-shadow:0 0 3px #fff}
+#log .hint{font-size:12.5px;margin:2px 0;text-shadow:0 0 3px #fff}
+#log .fbr{margin:3px 0 2px}#log .fbr button{min-height:28px;font-size:12.5px;padding:3px 12px}
+#cf{padding:4px 6px;gap:4px}
+#cf input{height:34px;padding:0 12px;background:rgba(255,255,255,.72)}
+#cf .go{min-height:34px;padding:4px 12px;font-size:13px}
 </style>
 <div id="app">
 <canvas id="gl" aria-hidden="true"></canvas><div id="vig" aria-hidden="true"></div><canvas id="cv" tabindex="0" aria-label="캠퍼스타운역 주변 3D 지도. 땅을 누르거나 방향키로 걷고, 가게 표시나 건물이나 친구를 눌러요. 끌면 지도가 움직이고, 휠이나 두 손가락으로 크기를 바꿔요. 장소 버튼으로도 갈 수 있어요."></canvas>
@@ -921,9 +939,10 @@ const addCut=m=>{const prev=m.onBeforeCompile;m.onBeforeCompile=(sh,r)=>{if(prev
 function cutTick(){CUT.uOn.value=0;CUT.uCam.value.copy(CAM.position);const tx=follow?me.x:tgt.x,ty=follow?me.y:tgt.y;CUT.uTgt.value.set(X(tx),6,ZZ(ty))}
 
 // ===== 날씨: 지금 송도 날씨를 지도에 반영 =====
-// 페이지는 바깥 사이트에 직접 접속할 수 없어서, Claude에게 웹 검색으로 지금 날씨를 확인해 달라고 해 (sample 기능).
-// 확인하지 못하면 날씨 효과를 넣지 않아. 지어내지 않아. 확인한 결과는 이 기기에 1시간 동안 기억해.
-const WX={k:'',temp:null,text:'',obs:'',src:[],at:0,state:'idle',err:'',raw:''};
+// 먼저 기상청 단기예보 조회서비스(공공데이터포털)에서 캠퍼스타운역 격자의 초단기실황·초단기예보를 받아.
+// 기상청에 못 닿는 화면(claude.ai 안)에서는 Claude에게 웹 검색으로 지금 날씨를 확인해 달라고 해 (sample 기능).
+// 확인하지 못하면 날씨 효과를 넣지 않아. 지어내지 않아. 확인한 결과는 이 기기에 잠깐 기억해 (기상청 15분, Claude 1시간).
+const WX={k:'',temp:null,text:'',obs:'',src:[],at:0,state:'idle',err:'',raw:'',by:''};
 const WXN={clear:'맑음',cloudy:'흐림',rain:'비',snow:'눈',fog:'안개'};
 let wxKey='',sunPh='day',sunM=-1;
 // 해 지기 50분 전부터, 해 뜨고 40분 동안은 노을빛
@@ -971,17 +990,36 @@ function wxWindow(g,x,y,w,h){const k=typeof WX!=='undefined'?WX.k:'';if(!k||k===
 // ===== 지금 날씨 확인하기 =====
 const wxClean=(s,n)=>String(s==null?'':s).replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,n);
 function wxSet(v,save){WX.k=WXN[v.k]?v.k:'';WX.temp=typeof v.temp==='number'&&isFinite(v.temp)&&v.temp>-40&&v.temp<50?Math.round(v.temp*10)/10:null;WX.text=wxClean(v.text,60);WX.obs=wxClean(v.obs,30);
-  WX.src=(Array.isArray(v.src)?v.src:[]).filter(s=>s&&/^https:\/\//.test(s.url||'')).slice(0,3).map(s=>({url:String(s.url).slice(0,300),title:wxClean(s.title||s.url,60)}));WX.at=+v.at||Date.now();WX.state=WX.k?'ok':'unknown';
-  if(save&&WX.k)try{localStorage.setItem('masil-wx',JSON.stringify({k:WX.k,temp:WX.temp,text:WX.text,obs:WX.obs,src:WX.src,at:WX.at}))}catch(e){}wxChip()}
+  WX.src=(Array.isArray(v.src)?v.src:[]).filter(s=>s&&/^https:\/\//.test(s.url||'')).slice(0,3).map(s=>({url:String(s.url).slice(0,300),title:wxClean(s.title||s.url,60)}));WX.at=+v.at||Date.now();WX.by=v.by==='kma'?'kma':'';WX.state=WX.k?'ok':'unknown';
+  if(save&&WX.k)try{localStorage.setItem('masil-wx',JSON.stringify({k:WX.k,temp:WX.temp,text:WX.text,obs:WX.obs,src:WX.src,at:WX.at,by:WX.by}))}catch(e){}wxChip()}
 function wxChip(){const b=$('wxb');if(!b)return;if(WX.state==='off'){b.hidden=true;return}b.hidden=false;
   b.textContent=WX.state==='loading'?'· 날씨 확인 중':WX.k?`· ${WXN[WX.k]}${WX.temp!=null?' '+Math.round(WX.temp)+'°':''}`:'· 날씨 모름'}
 // Claude가 다른 말로 답해도 알아듣게: 구름많음 → 흐림, 소나기 → 비 같은 식으로
 const WXMAP=[[/^(clear|sunny|fair|맑|구름\s*조금|mostly\s*clear|mostly\s*sunny)/i,'clear'],[/(snow|눈|sleet|진눈)/i,'snow'],[/(rain|drizzle|shower|비|소나기|thunder|뇌우)/i,'rain'],[/(fog|mist|haze|안개|연무|박무|황사|smog|dust)/i,'fog'],[/(cloud|overcast|흐림|구름|partly)/i,'cloudy']];
 const wxNorm=v=>{v=String(v||'').trim();if(WXN[v])return v;for(const[r,k]of WXMAP)if(r.test(v))return k;return''};
-const WXERR={no_search:'이 화면에서는 Claude 웹 검색을 쓸 수 없어.',web_search_unavailable:'이 화면에서는 Claude 웹 검색을 쓸 수 없어.',rate_limited:'지금은 Claude를 많이 써서 잠시 뒤에 다시 해 줘.',invalid_json:'Claude 대답에서 날씨를 읽지 못했어.',unknown_sky:'Claude가 지금 날씨를 확인하지 못했대.',upstream_error:'연결 문제로 실패했어. 다시 확인을 눌러 줘.',session_expired:'다시 로그인해야 해.',sampling_disabled:'이 계정에서는 Claude 호출을 쓸 수 없어.',empty_completion:'Claude가 빈 대답을 했어.',refused:'Claude가 이 요청에 답하지 않았어.'};
-async function wxFetch(force){if(WX.state==='loading')return;let s=null;try{s=window.claude&&await window.claude.use('sample')}catch(e){}
-  if(!s){WX.state='off';wxChip();return}
-  const fail=(code,raw)=>{WX.state='unknown';WX.k='';WX.err=code;WX.raw=wxClean(raw,80);WX.at=Date.now();wxChip()};
+const WXERR={no_search:'이 화면에서는 Claude 웹 검색을 쓸 수 없어.',web_search_unavailable:'이 화면에서는 Claude 웹 검색을 쓸 수 없어.',rate_limited:'지금은 Claude를 많이 써서 잠시 뒤에 다시 해 줘.',invalid_json:'Claude 대답에서 날씨를 읽지 못했어.',unknown_sky:'Claude가 지금 날씨를 확인하지 못했대.',upstream_error:'연결 문제로 실패했어. 다시 확인을 눌러 줘.',session_expired:'다시 로그인해야 해.',sampling_disabled:'이 계정에서는 Claude 호출을 쓸 수 없어.',empty_completion:'Claude가 빈 대답을 했어.',refused:'Claude가 이 요청에 답하지 않았어.',kma_key:'기상청 인증키가 등록되지 않았거나 아직 쓸 수 없는 상태야.',kma_22:'오늘 기상청 날씨 조회 한도를 다 썼어.',kma_03:'기상청에 아직 새 자료가 없어.',kma_net:'기상청에 연결하지 못했어.',kma_bad:'기상청 대답을 읽지 못했어.'};
+// ===== 기상청 초단기실황·초단기예보 =====
+// 캠퍼스타운역(37.3882, 126.6619)은 기상청 격자 nx 54, ny 123이야. 강수형태(PTY): 0 없음, 1 비, 2 비/눈, 3 눈, 5 빗방울, 6 빗방울눈날림, 7 눈날림. 하늘상태(SKY): 1 맑음, 3 구름많음, 4 흐림
+const KMA={key:'',nx:54,ny:123,base:'https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/'};
+const kst=ms=>{const d=new Date(ms+9*36e5),p=v=>String(v).padStart(2,'0');return{d:`${d.getUTCFullYear()}${p(d.getUTCMonth()+1)}${p(d.getUTCDate())}`,h:p(d.getUTCHours())}};
+async function kmaGet(op,ms,mm){const t=kst(ms),q=new URLSearchParams({serviceKey:KMA.key,pageNo:'1',numOfRows:'60',dataType:'JSON',base_date:t.d,base_time:t.h+mm,nx:String(KMA.nx),ny:String(KMA.ny)});
+  let tx='';try{const r=await fetch(KMA.base+op+'?'+q,{cache:'no-store'});tx=await r.text()}catch(e){throw Object.assign(new Error('kma'),{code:'kma_net'})}
+  let j=null;try{j=JSON.parse(tx)}catch(e){}const h=j&&j.response&&j.response.header;
+  if(h&&h.resultCode==='00'){const it=j.response.body&&j.response.body.items&&j.response.body.items.item;return Array.isArray(it)?it:[]}
+  const c=h?h.resultCode:/SERVICE_KEY|등록되지 않은|SERVICE_ACCESS_DENIED/.test(tx)?'key':/LIMITED_NUMBER|EXCEEDS/.test(tx)?'22':'bad';throw Object.assign(new Error('kma'),{code:'kma_'+c})}
+// 지금 발표분이 아직 안 나왔으면 한 시간 전 발표분을 써
+async function kmaTry(op,mm,lag){let e0=null;for(const back of[0,1,2]){try{const it=await kmaGet(op,Date.now()-lag*6e4-back*36e5,mm);if(it.length)return it;e0=Object.assign(new Error('kma'),{code:'kma_03'})}catch(e){e0=e;if(e.code!=='kma_03'&&e.code!=='kma_10')break}}throw e0}
+async function kmaWx(){const[nc,fc]=await Promise.all([kmaTry('getUltraSrtNcst','00',10),kmaTry('getUltraSrtFcst','30',45).catch(()=>[])]);
+  const ob={};for(const i of nc)ob[i.category]=i.obsrValue;const pty=parseInt(ob.PTY,10),t=parseFloat(ob.T1H),bt=String(nc[0]&&nc[0].baseTime||'');
+  let sky=null;if(fc.length){const first=fc.map(i=>i.fcstDate+i.fcstTime).sort()[0];for(const i of fc)if(i.fcstDate+i.fcstTime===first&&i.category==='SKY')sky=parseInt(i.fcstValue,10)}
+  const P={1:'비',2:'비와 눈',3:'눈',5:'빗방울',6:'빗방울과 눈날림',7:'눈날림'};let k='',d='';
+  if(pty>0){k=pty===1||pty===5?'rain':'snow';d=P[pty]||''}else if(pty===0){if(sky===1){k='clear';d='맑음'}else if(sky===3){k='cloudy';d='구름 많음'}else if(sky===4){k='cloudy';d='흐림'}else d='비·눈 없음'}
+  const rn=parseFloat(ob.RN1),reh=parseFloat(ob.REH);
+  return{k,temp:isFinite(t)?t:null,text:[d,isFinite(reh)?`습도 ${Math.round(reh)}%`:'',rn>0?`1시간 강수량 ${rn}mm`:''].filter(Boolean).join(', '),obs:bt.length===4?`${bt.slice(0,2)}:${bt.slice(2)} 관측 (기상청 초단기실황)`:'기상청 초단기실황',src:[{url:'https://www.data.go.kr/data/15084084/openapi.do',title:'기상청 단기예보 조회서비스'}],by:'kma'}}
+async function wxFetch(force){if(WX.state==='loading')return;const fail=(code,raw)=>{WX.state='unknown';WX.k='';WX.err=code;WX.raw=wxClean(raw,80);WX.at=Date.now();wxChip()};let ke='';
+  if(KMA.key){WX.state='loading';wxChip();try{const v=await kmaWx();WX.err='';v.at=Date.now();wxSet(v,true);return}catch(e){ke=e&&e.code||'kma_bad';WX.state='idle'}}
+  let s=null;try{s=window.claude&&await window.claude.use('sample')}catch(e){}
+  if(!s){if(ke)fail(ke);else{WX.state='off';wxChip()}return}
   try{const lim=await s.limits();if(!lim||!lim.webSearch){fail('no_search');return}}catch(e){}
   WX.state='loading';wxChip();const n=new Date(),p=v=>String(v).padStart(2,'0'),now=`${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())} ${p(n.getHours())}:${p(n.getMinutes())}`;
   const q=`인천 연수구 송도동의 지금 날씨를 웹에서 찾아 줘. 지금 시각은 ${now} (한국 시간)이야. 기상청 날씨누리나 네이버·다음 날씨처럼 믿을 만한 곳의 현재 날씨나 이번 시간 예보를 써.
@@ -1000,13 +1038,15 @@ sky는 아래 다섯 가지 중 가장 가까운 하나로만 골라:
 function showWx(){const L=[];if(WX.k)L.push(mkEl('p',{className:'one'},mkEl('strong',{},WXN[WX.k]+(WX.temp!=null?` · ${WX.temp}°C`:'')),WX.text?' '+WX.text:''));
   else{L.push(mkEl('p',{className:'one'},WX.state==='loading'?'지금 날씨를 확인하는 중이야.':'지금 날씨를 확인하지 못해서 날씨 효과를 넣지 않았어.'));if(WX.state!=='loading'&&WX.err)L.push(mkEl('p',{className:'src'},'이유: '+(WXERR[WX.err]||`확인 실패 (${WX.err})`)+(WX.raw?` · Claude 대답: ${WX.raw}`:'')))}
   if(WX.obs)L.push(mkEl('p',{className:'src'},'기준: '+WX.obs));
-  if(WX.at&&WX.k)L.push(mkEl('p',{className:'src'},`Claude가 웹 검색으로 확인한 날씨야 (${new Date(WX.at).toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'})}에 확인). 실제와 조금 다를 수 있어.`));
+  if(WX.at&&WX.k)L.push(mkEl('p',{className:'src'},WX.by==='kma'?`기상청 자료로 반영한 날씨야 (${new Date(WX.at).toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'})}에 받음). 기상청이 약 5km 칸마다 내는 값이라 우리 동네와 조금 다를 수 있어.`:`Claude가 웹 검색으로 확인한 날씨야 (${new Date(WX.at).toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'})}에 확인). 실제와 조금 다를 수 있어.`));
   if(WX.src.length)L.push(mkEl('p',{className:'src'},'출처: ',...WX.src.flatMap((s,i)=>[i?' · ':'',mkEl('a',{href:s.url,target:'_blank',rel:'noopener'},s.title)])));
   L.push(mkEl('div',{className:'row sm'},btn('다시 확인',()=>{close();wxFetch(true)})));open('지금 날씨',null,...L);sheet.classList.add('pl')}
 $('wxb')&&($('wxb').onclick=showWx);
-// 처음엔 이 기기에 기억한 결과(1시간 안)를 쓰고, 없으면 확인해. 페이지를 켜 두면 1시간마다 다시 확인해
-(function(){let c=null;try{c=JSON.parse(localStorage.getItem('masil-wx')||'null')}catch(e){}if(c&&c.k&&Date.now()-c.at<36e5)wxSet(c,false);else setTimeout(wxFetch,2500);
-  setInterval(()=>{if(WX.state!=='off'&&Date.now()-WX.at>36e5)wxFetch()},6e4)})();
+// 처음엔 이 기기에 기억한 결과를 쓰고(기상청 15분, Claude 1시간 안), 없으면 확인해. 켜 둔 동안이나 다시 화면으로 돌아오면 그 간격마다 다시 확인해
+const wxTTL=()=>WX.by==='kma'||KMA.key?9e5:36e5;
+(function(){let c=null;try{c=JSON.parse(localStorage.getItem('masil-wx')||'null')}catch(e){}if(c&&c.k&&(c.by==='kma'||!KMA.key)&&Date.now()-c.at<(c.by==='kma'?9e5:36e5))wxSet(c,false);else setTimeout(wxFetch,2500);
+  setInterval(()=>{if(WX.state!=='off'&&Date.now()-WX.at>wxTTL())wxFetch()},6e4);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&WX.state!=='off'&&WX.state!=='loading'&&Date.now()-WX.at>wxTTL())wxFetch()})})();
 // ===== 사람들 =====
 const COL=[['#ff8fa3','#c96078'],['#7cb8f0','#4d85bd'],['#ffd45e','#c99a2c'],['#8fd6a8','#57a273'],['#c3a5f0','#8c6cc2'],['#ff9d5c','#c96c32'],['#6fd0cf','#3f9c9b'],['#f58fb4','#b95a80']];
 const snap=(a,k=cost[0])=>{const c=near(k,a[0],a[1]);return[c%GW*C+8,(c/GW|0)*C+10]};
