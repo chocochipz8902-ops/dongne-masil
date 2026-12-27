@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>송도 3D</title>
+<meta name="description" content="인천 송도국제도시를 3D로 날아다니는 지도. 실제 건물 자리와 높이, 도로, 물, 나무를 공개 지도 데이터로 세웠어.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" as="image" href="cover.jpg" fetchpriority="high">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<link rel="modulepreload" href="lib/three.module.min.js">
+<link rel="modulepreload" href="js/main.js">
+</head>
+<body>
+<canvas id="c" aria-label="3D view of 송도" tabindex="0"></canvas>
+<div id="names" aria-hidden="true"></div>
+
+<header>
+  <h1 data-city="name">송도</h1>
+  <p id="where"><span id="whereName"></span> <span id="whereTh" lang="th"></span></p>
+  <p id="fact"></p>
+</header>
+
+<div id="find">
+  <input id="q" type="search" placeholder="장소 찾기" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" aria-label="장소 찾기">
+  <ul id="hits" role="listbox" aria-label="Places" hidden></ul>
+</div>
+
+<div id="dock">
+  <div id="places" role="group" aria-label="Landmarks"></div>
+  <div id="bar">
+    <button id="fly" type="button">툭툭 타고 날기</button>
+    <button id="tour" type="button">투어 하기</button>
+    <div id="day" role="group" aria-label="Time of day">
+      <label id="clock" for="time"><output id="hm" for="time">18:42</output></label>
+      <input id="time" type="range" min="0" max="24" step="0.05" value="18.7" aria-label="Time of day">
+      <button id="now" type="button">지금</button>
+      <button id="run" type="button" aria-pressed="false">하루 돌려 보기</button>
+    </div>
+    <div id="sky" role="radiogroup" aria-label="Weather">
+      <button type="button" role="radio" data-k="clear" aria-checked="false" tabindex="-1">맑음</button>
+      <button type="button" role="radio" data-k="haze" aria-checked="false" tabindex="-1">연무</button>
+      <button type="button" role="radio" data-k="rain" aria-checked="true" tabindex="0">비</button>
+      <button type="button" role="radio" data-k="storm" aria-checked="false" tabindex="-1">폭풍</button>
+    </div>
+    <div id="look" role="group" aria-label="Picture and sound">
+      <button id="film" type="button" aria-pressed="true">영화 색감</button>
+      <button id="snd" type="button" aria-pressed="false">소리</button>
+      <button id="lab" type="button" aria-pressed="true">이름</button>
+      <button id="hide" type="button">숨기기</button>
+    </div>
+  </div>
+</div>
+<div id="wings" role="group" aria-label="Flying">
+  <button id="map" type="button">지도</button>
+  <button id="land" type="button">착륙</button>
+  <button id="dive" type="button">내려가기</button>
+  <button id="flap" type="button">올라가기</button>
+</div>
+<p id="hint" class="gone" role="status"></p>
+<p id="credits"><button id="credit" type="button" data-city="credit">© OpenStreetMap contributors, Overture, Copernicus, Meta/WRI</button></p>
+
+<dialog id="about">
+  <h2 tabindex="-1" autofocus>지금 보고 있는 것</h2>
+  <p>건물마다 실제 자리에 실제 모양으로 서 있어. 높이는 지도에 적힌 높이와 층수에서 왔고, 모르는 건물은 크기와 쓰임새로 짐작했어 (송도는 짐작한 건물이 많아). 도로, 물길, 철도도 지도 그대로야.</p>
+  <p data-extras="bangkok">From Siam to Ploenchit every building was modelled on its own after two slanted satellite photos: its outline, height, roof and crown follow the photos. Fronts at street level could not be seen from above, so those are designed, and the shop names and adverts are invented.</p>
+  <p data-extras="bangkok">Every stop of the tour was modelled one by one as well: temples, palace, bridges, famous towers, Chinatown, Lumphini Park, the weekend market, the stadium and the central station. Their plans and heights follow the satellite photos, maps and published figures. Their carving, tiles, colours and interiors are a careful guess, not a survey, and the signs in Chinatown carry invented names.</p>
+  <p data-extras="bangkok">Elsewhere, facades and rooftop plant are generated, and so are the traffic, trains, boats, people, signs and weather everywhere. Across the old town, Siam, Dusit, Chatuchak and Ratchada the ground and roofs are a satellite photo. Around them, roof and ground texture is borrowed from that photo to match the real colours, and the far outskirts use a coarser satellite image. Where the photo was black and white, its colour was reconstructed.</p>
+  <p data-extras="none" hidden>Facades and rooftop plant are generated, and so are the traffic, trains, boats, people, signs and weather. The ground is a satellite picture, sharper in the middle of the city than around it, and it is flat: hills are missing.</p>
+  <p data-extras="songdo" hidden>건물 겉면, 옥상 설비, 차, 사람, 간판, 날씨는 프로그램이 만들어 낸 거라 실제 모습과 달라. 간판 글씨도 지어낸 이름이야. 바닥은 해상도 10m 위성사진이야. 트라이볼은 지도에 나온 윤곽을 따라 손으로 만들었어.</p>
+  <h3>키</h3>
+  <p>F를 누르면 툭툭을 타고 날아. 마우스로 방향을 바꾸고, 스페이스나 W는 제트, S는 내려가기, E는 지붕에 착륙, 오른쪽 버튼은 둘러보기, Esc는 지도로 돌아가기야. 지도에서는 W A S D로 움직여.</p>
+  <h3>출처</h3>
+  <ul id="sources">
+    <li>Renderer: three.js (MIT), earcut (ISC)</li>
+  </ul>
+  <form method="dialog"><button>닫기</button></form>
+</dialog>
+
+<div id="load" role="status"><img src="cover.jpg" alt=""><b data-city="name">송도</b><span id="loadText">시작하는 중</span><i><em id="loadBar"></em></i></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
