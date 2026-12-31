@@ -1010,20 +1010,22 @@ async function omWx(){const u='https://api.open-meteo.com/v1/forecast?latitude=3
   return{k,temp:typeof c.temperature_2m==='number'?c.temperature_2m:null,text:[OMW[w]||'',isFinite(rh)?`습도 ${Math.round(rh)}%`:'',sn>0?`15분 눈 ${sn}cm`:pr>0?`15분 강수량 ${pr}mm`:''].filter(Boolean).join(', '),obs:tm?`${tm} 기준 (Open-Meteo 예보 모델)`:'Open-Meteo 예보 모델',src:[{url:'https://open-meteo.com/',title:'Open-Meteo'}],by:'om'}}
 // ===== 기상청 초단기실황·초단기예보 =====
 // 캠퍼스타운역(37.3882, 126.6619)은 기상청 격자 nx 54, ny 123이야. 강수형태(PTY): 0 없음, 1 비, 2 비/눈, 3 눈, 5 빗방울, 6 빗방울눈날림, 7 눈날림. 하늘상태(SKY): 1 맑음, 3 구름많음, 4 흐림
-const KMA={key:'',nx:54,ny:123,base:'https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/'};
+const KMA={key:'aa01d58fdefd28c97d65d0ba556a064e43141eaf25dc794bc96c1902d5fe1219',nx:54,ny:123,base:'https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/'};
 const kst=ms=>{const d=new Date(ms+9*36e5),p=v=>String(v).padStart(2,'0');return{d:`${d.getUTCFullYear()}${p(d.getUTCMonth()+1)}${p(d.getUTCDate())}`,h:p(d.getUTCHours())}};
-async function kmaGet(op,ms,mm){const t=kst(ms),q=new URLSearchParams({serviceKey:KMA.key,pageNo:'1',numOfRows:'60',dataType:'JSON',base_date:t.d,base_time:t.h+mm,nx:String(KMA.nx),ny:String(KMA.ny)});
+async function kmaGet(op,ms,mm){const t=kst(ms),q=new URLSearchParams({serviceKey:KMA.key.includes('%')?decodeURIComponent(KMA.key):KMA.key,pageNo:'1',numOfRows:'60',dataType:'JSON',base_date:t.d,base_time:t.h+mm,nx:String(KMA.nx),ny:String(KMA.ny)});
   let tx='';try{const r=await fetch(KMA.base+op+'?'+q,{cache:'no-store'});tx=await r.text()}catch(e){throw Object.assign(new Error('kma'),{code:'kma_net'})}
   let j=null;try{j=JSON.parse(tx)}catch(e){}const h=j&&j.response&&j.response.header;
   if(h&&h.resultCode==='00'){const it=j.response.body&&j.response.body.items&&j.response.body.items.item;return Array.isArray(it)?it:[]}
   const c=h?h.resultCode:/SERVICE_KEY|등록되지 않은|SERVICE_ACCESS_DENIED/.test(tx)?'key':/LIMITED_NUMBER|EXCEEDS/.test(tx)?'22':'bad';throw Object.assign(new Error('kma'),{code:'kma_'+c})}
 // 지금 발표분이 아직 안 나왔으면 한 시간 전 발표분을 써
 async function kmaTry(op,mm,lag){let e0=null;for(const back of[0,1,2]){try{const it=await kmaGet(op,Date.now()-lag*6e4-back*36e5,mm);if(it.length)return it;e0=Object.assign(new Error('kma'),{code:'kma_03'})}catch(e){e0=e;if(e.code!=='kma_03'&&e.code!=='kma_10')break}}throw e0}
-async function kmaWx(){const[nc,fc]=await Promise.all([kmaTry('getUltraSrtNcst','00',10),kmaTry('getUltraSrtFcst','30',45).catch(()=>[])]);
+// 비·눈이 오면 실황만 쓰고, 안 오면 초단기예보의 하늘상태로 맑음·흐림을 정해. 예보를 못 받으면 Open-Meteo의 맑음·흐림·안개만 빌려 써
+async function kmaWx(){const nc=await kmaTry('getUltraSrtNcst','00',10);
   const ob={};for(const i of nc)ob[i.category]=i.obsrValue;const pty=parseInt(ob.PTY,10),t=parseFloat(ob.T1H),bt=String(nc[0]&&nc[0].baseTime||'');
+  const fc=pty===0?await kmaTry('getUltraSrtFcst','30',45).catch(()=>[]):[];
   let sky=null;if(fc.length){const first=fc.map(i=>i.fcstDate+i.fcstTime).sort()[0];for(const i of fc)if(i.fcstDate+i.fcstTime===first&&i.category==='SKY')sky=parseInt(i.fcstValue,10)}
   const P={1:'비',2:'비와 눈',3:'눈',5:'빗방울',6:'빗방울과 눈날림',7:'눈날림'};let k='',d='';
-  if(pty>0){k=pty===1||pty===5?'rain':'snow';d=P[pty]||''}else if(pty===0){if(sky===1){k='clear';d='맑음'}else if(sky===3){k='cloudy';d='구름 많음'}else if(sky===4){k='cloudy';d='흐림'}else d='비·눈 없음'}
+  if(pty>0){k=pty===1||pty===5?'rain':'snow';d=P[pty]||''}else if(pty===0){if(sky===1){k='clear';d='맑음'}else if(sky===3){k='cloudy';d='구름 많음'}else if(sky===4){k='cloudy';d='흐림'}else{d='비·눈 없음';try{const o=await omWx();if(o.k==='clear'||o.k==='cloudy'||o.k==='fog'){k=o.k;d=(o.text.split(',')[0]||'')+' (Open-Meteo)'}}catch(e){}}}
   const rn=parseFloat(ob.RN1),reh=parseFloat(ob.REH);
   return{k,temp:isFinite(t)?t:null,text:[d,isFinite(reh)?`습도 ${Math.round(reh)}%`:'',rn>0?`1시간 강수량 ${rn}mm`:''].filter(Boolean).join(', '),obs:bt.length===4?`${bt.slice(0,2)}:${bt.slice(2)} 관측 (기상청 초단기실황)`:'기상청 초단기실황',src:[{url:'https://www.data.go.kr/data/15084084/openapi.do',title:'기상청 단기예보 조회서비스'}],by:'kma'}}
 async function wxFetch(force){if(WX.state==='loading')return;const fail=(code,raw)=>{WX.state='unknown';WX.k='';WX.err=code;WX.raw=wxClean(raw,80);WX.at=Date.now();wxChip()};let ke='';
