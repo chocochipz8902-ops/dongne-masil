@@ -24,7 +24,7 @@
   - 바닥 색: Copernicus Sentinel-2 데이터를 가공해서 씀
   - 나무 높이: Meta, World Resources Institute (CC BY 4.0)
 - 날씨: [기상청 단기예보 조회서비스](https://www.data.go.kr/data/15084084/openapi.do) (공공데이터포털, 공공누리 제1유형 출처표시). 기상청에 못 닿을 때는 [Open-Meteo](https://open-meteo.com/) 예보 모델 값 (CC BY 4.0).
-- 실시간 버스: 인천광역시 버스노선 조회서비스·버스위치정보 조회서비스 (공공데이터포털). 한국 밖에서는 받아 오지 못할 수 있고, 못 받아 오면 시간표로 계산한 위치를 보여 줘. 주소 끝에 `?busdebug`를 붙이면 받아 온 상태를 볼 수 있어.
+- 실시간 버스: 인천광역시 버스노선 조회서비스·버스위치정보 조회서비스 (공공데이터포털). 못 받아 오면 시간표로 계산한 위치를 보여 줘. 주소 끝에 `?busdebug`를 붙이면 받아 온 상태를 볼 수 있어.
 - 친구 기능: [Firebase JavaScript SDK](https://github.com/firebase/firebase-js-sdk) (Google, Apache License 2.0) — `fb.lib.js`
 - 카페 음악: 인터넷 아카이브에 퍼블릭 도메인(CC0)으로 올라온 쇼팽 피아노 녹음
 - 배경 음악, 캐릭터, 아이콘: 이 프로젝트에서 새로 만든 것

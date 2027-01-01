@@ -1929,8 +1929,8 @@ $('cto')&&($('cto').onchange=e=>{const t=CT.find(a=>a[0]===e.target.value);if(t)
 // 버스 시간은 기점에서 출발하는 시각 기준이라, 이 동네를 지나는 실제 시각과는 조금 달라. 실시간 정보가 아니야.
 const SUBWAY={first:'05:39',last:'24:16',a:5*60+39,z:24*60+16,q:'연세대학교 국제캠퍼스 교통 안내 (캠퍼스타운역 부평역 방면)'};
 const BUSR=[
- {no:'320',a:5*60,z:22*60+10,hw:23,c:'#d8523e',txt:'첫차 05:00 · 막차 22:10 · 22~24분마다',q:'연세대학교 국제캠퍼스 교통 안내'},
- {no:'순환42',a:5*60+30,z:23*60,hw:25,c:'#2f9a63',txt:'첫차 05:30 · 막차 23:00 · 23~28분마다',q:'연세대학교 국제캠퍼스 교통 안내, 인천시 시내버스 노선 정보'}];
+ {no:'320',a:5*60,z:22*60,hw:19,c:'#d8523e',txt:'첫차 05:00 · 막차 22:00 · 16~22분마다',q:'인천광역시 버스노선 조회서비스(공공데이터포털, 2027년 1월 1일 확인)'},
+ {no:'순환42',a:5*60+30,z:23*60,hw:21,c:'#2f9a63',txt:'첫차 05:30 · 막차 23:00 · 18~23분마다',q:'인천광역시 버스노선 조회서비스(공공데이터포털, 2027년 1월 1일 확인)'}];
 const minNow=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()+n.getSeconds()/60};
 function subwayOn(){const m=minNow();return m>=SUBWAY.a||m<SUBWAY.z-1440}
 const busOn=R=>{const m=minNow();return m>=R.a&&m<=R.z+12};
@@ -1979,14 +1979,14 @@ function sunTimes(d=new Date()){const N=Math.round((Date.UTC(d.getFullYear(),d.g
   let r=6,s=18;for(let k=0;k<3;k++){r=calc(r,1);s=calc(s,0)}return[r,s]}
 function sunNight(d=new Date()){const[r,s]=sunTimes(d),h=d.getHours()+d.getMinutes()/60;return h<r||h>=s}
 // ===== 실시간 버스 (인천광역시 버스노선·버스위치정보 조회, 공공데이터포털) =====
-// 기상청과 같은 인증키를 써. 인천시 버스 서버는 한국 안에서만 답하는 것으로 보여서(해외 시험 서버에서는 HTTP 에러),
+// 기상청과 같은 인증키를 써. 인천시 버스 서버는 요청에 'Accept: application/xml'이 있어야 답해(없으면 HTTP_ERROR).
 // 못 받아 오면 조용히 지금처럼 시간표로 계산한 버스를 보여 줘.
 // 노선과 정류소 목록은 이 기기에 7일 동안 기억해 두고, 버스 위치만 1분마다 받아 와.
 const LB={ok:false,st:'',err:'',at:0,tf:'',med:0,routes:{},list:[],dbg:/[?&]busdebug\b/.test(location.search)};
 const LBASE='https://apis.data.go.kr/6280000/';
 const lbKey=()=>KMA.key.includes('%')?decodeURIComponent(KMA.key):KMA.key;
 async function lbGet(path,params){const q=new URLSearchParams(Object.assign({serviceKey:lbKey(),pageNo:'1',numOfRows:'500'},params));let tx='';
-  try{const r=await fetch(LBASE+path+'?'+q,{cache:'no-store'});tx=await r.text()}catch(e){throw Object.assign(new Error('bus'),{code:'net'})}
+  try{const r=await fetch(LBASE+path+'?'+q,{cache:'no-store',headers:{Accept:'application/xml'}});tx=await r.text()}catch(e){throw Object.assign(new Error('bus'),{code:'net'})}
   const d=new DOMParser().parseFromString(tx,'text/xml'),rc=d.querySelector('msgHeader resultCode, resultCode');
   if(!rc){const e=d.querySelector('returnReasonCode, errMsg');throw Object.assign(new Error('bus'),{code:e?e.textContent.trim():'bad'})}
   if(!/^0+$/.test(rc.textContent.trim()))return[];
