@@ -168,7 +168,7 @@ h2{margin:0;font:400 21px/1.25 var(--j);flex:1}
 <div id="log" role="log" aria-live="polite"></div>
 <form id="cf"><input id="ci" maxlength="60" autocomplete="off" aria-label="채팅 입력"><button class="go">보내기</button></form>
 </section>
-<p id="note">초록 이름표는 지금 접속한 진짜 사람 · 버스는 시간표로 계산한 위치 · 지도 <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap 참여자</a></p>
+<p id="note">초록 이름표는 지금 접속한 진짜 사람 · <span id="busnote">버스는 시간표로 계산한 위치</span> · 지도 <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap 참여자</a></p>
 </div>
 </div>
 <script src="ct.js"></script>
@@ -1945,7 +1945,7 @@ const busDur=r=>r.n/BUS_V+r.st.length*15;
 function busTick(buses){const sec=minNow()*60;for(const b of buses){b.on=false;const f=b.R.a*60+b.off,hw=b.R.hw*60,T=busDur(b.r);const n=Math.floor((sec-f)/hw);for(const k of[n,n-1]){if(k<0)continue;const dep=f+k*hw;if(dep>b.R.z*60)continue;const e=sec-dep;if(e>=0&&e<=T){b.on=true;b.s=busAt(b.r,e);break}}}}
 function transitInfo(){const on=subwayOn(),L=[mkEl('p',{className:'mt'},mkEl('strong',{},'지하철 '),`부평 방면 첫차 ${SUBWAY.first}, 막차 ${SUBWAY.last}. `,mkEl('span',{className:'tag'+(on?'':' no')},on?'지금 다니는 시간':'오늘 운행 끝'))];
   for(const R of BUSR){const o=busOn(R);L.push(mkEl('p',{},mkEl('strong',{},R.no+'번 버스 '),R.txt+'. ',mkEl('span',{className:'tag'+(o?'':' no')},o?'지금 다니는 시간':'오늘 운행 끝')))}
-  L.push(mkEl('p',{className:'src'},'출처: 연세대학교 국제캠퍼스 교통 안내, 인천시 시내버스 노선 정보. 버스 시간은 기점 출발 기준이고, 지도 위 버스는 이 시간과 배차 간격으로 계산해서 움직이는 거라 실시간 위치가 아니야. 지도에서는 두 노선 모두 송도국제대로를 따라 다니게 그렸어.'));return L}
+  L.push(mkEl('p',{className:'src'},'출처: 연세대학교 국제캠퍼스 교통 안내, 인천시 시내버스 노선 정보. 버스 시간은 기점 출발 기준이야. '+(LB.ok?'지도 위 버스는 인천시 버스위치정보(공공데이터포털)로 받아 온 자리야.':'지도 위 버스는 이 시간과 배차 간격으로 계산해서 움직이는 거라 실시간 위치가 아니야.')+' 지도에서는 두 노선 모두 송도국제대로를 따라 다니게 그렸어.'));return L}
 
 // 위쪽 칸에 지금 버스·지하철이 다니는지 보여 줘
 function trStatus(){const e=$('trs');if(!e)return;const sb=subwayOn(),bo=BUSR.filter(busOn),f=Math.min(...BUSR.map(R=>R.a));
@@ -1962,13 +1962,14 @@ function routeRow(defTo){const f=$('from').cloneNode(true),t=$('to').cloneNode(t
     if(f.value==='map'){$('to').value=t.value;$('from').onchange();return}
     $('to').value='';$('from').onchange();$('to').value=t.value;$('to').onchange()},'go');
   return mkEl('div',{className:'rq'},f,mkEl('span',{'aria-hidden':'true'},'→'),t,go)}
-function showBus(R){const on=busOn(R);
+function showBus(R,b){const on=busOn(R),lv=LB.ok&&LB.routes[R.no],n=LB.list.filter(v=>v.R===R).length;
   open(R.no+'번 버스',mkEl('span',{className:'bno',style:'background:'+R.c},R.no),
     mkEl('p',{className:'one'},mkEl('span',{className:'tag'+(on?'':' no')},on?'운행 중':'운행 끝'),' '+R.txt),
+    ...(lv?[mkEl('p',{className:'one'},mkEl('span',{className:'tag'},'실시간'),` 지금 이 노선에 ${n}대가 다니고 있어.`+(b&&b.live&&b.nm?` 이 버스는 방금 ${b.nm} 정류소를 지났어.`+(b.low?' 저상버스야.':'')+(b.last?' 막차야.':''):''))]:[]),
     routeRow(),
-    mkEl('details',{className:'dt'},mkEl('summary',{},'자세히 · 출처'),mkEl('p',{className:'src'},'출처: '+R.q+'. 기점에서 출발하는 시각 기준이라 이 동네를 지나는 시각과는 조금 달라. 지도 위 버스는 시간표로 계산해서 움직이는 거라 실시간 위치가 아니야.')));
+    mkEl('details',{className:'dt'},mkEl('summary',{},'자세히 · 출처'),mkEl('p',{className:'src'},'출처: '+R.q+'. 기점에서 출발하는 시각 기준이라 이 동네를 지나는 시각과는 조금 달라. '+(lv?'지도 위 버스는 인천광역시 버스위치정보(공공데이터포털)로 1분마다 받아 온 자리야. 정류소와 정류소 사이 움직임은 계산한 거라 실제와 조금 달라.':'지도 위 버스는 시간표로 계산해서 움직이는 거라 실시간 위치가 아니야.'))));
   sheet.classList.add('pl')}
-function busHit(px,py){let best=null,bd=1e9;for(const b of buses){if(!b.m.visible)continue;const p=project(b.m.position.x+W/2,b.m.position.z+H/2,8);if(!p)continue;const r=26*p[2]+12,d=Math.hypot(p[0]-px,(p[1]-py)*1.3);if(d<r&&d<bd){bd=d;best=b}}return best}
+function busHit(px,py){let best=null,bd=1e9;for(const b of[...buses,...LB.list]){if(!b.m.visible)continue;const p=project(b.m.position.x+W/2,b.m.position.z+H/2,8);if(!p)continue;const r=26*p[2]+12,d=Math.hypot(p[0]-px,(p[1]-py)*1.3);if(d<r&&d<bd){bd=d;best=b}}return best}
 
 // ===== 해 뜨는 시각, 지는 시각 (송도 캠퍼스타운역 위치로 계산) =====
 // 미국 해양대기청(NOAA)의 태양 위치 계산식. 2026년 12월 26일 계산값 07:46 / 17:21은 timeanddate.com 인천 값과 같아.
@@ -1977,6 +1978,85 @@ function sunTimes(d=new Date()){const N=Math.round((Date.UTC(d.getFullYear(),d.g
   const calc=(h,rise)=>{const g=2*Math.PI/365*(N-1+(h-12)/24),eq=229.18*(.000075+.001868*Math.cos(g)-.032077*Math.sin(g)-.014615*Math.cos(2*g)-.040849*Math.sin(2*g)),dc=.006918-.399912*Math.cos(g)+.070257*Math.sin(g)-.006758*Math.cos(2*g)+.000907*Math.sin(2*g)-.002697*Math.cos(3*g)+.00148*Math.sin(3*g),ha=Math.acos(Math.cos(90.833*R)/(Math.cos(lat*R)*Math.cos(dc))-Math.tan(lat*R)*Math.tan(dc))/R;return(720-4*(lon+(rise?ha:-ha))-eq)/60+tz};
   let r=6,s=18;for(let k=0;k<3;k++){r=calc(r,1);s=calc(s,0)}return[r,s]}
 function sunNight(d=new Date()){const[r,s]=sunTimes(d),h=d.getHours()+d.getMinutes()/60;return h<r||h>=s}
+// ===== 실시간 버스 (인천광역시 버스노선·버스위치정보 조회, 공공데이터포털) =====
+// 기상청과 같은 인증키를 써. 인천시 버스 서버는 한국 안에서만 답하는 것으로 보여서(해외 시험 서버에서는 HTTP 에러),
+// 못 받아 오면 조용히 지금처럼 시간표로 계산한 버스를 보여 줘.
+// 노선과 정류소 목록은 이 기기에 7일 동안 기억해 두고, 버스 위치만 1분마다 받아 와.
+const LB={ok:false,st:'',err:'',at:0,tf:'',med:0,routes:{},list:[],dbg:/[?&]busdebug\b/.test(location.search)};
+const LBASE='https://apis.data.go.kr/6280000/';
+const lbKey=()=>KMA.key.includes('%')?decodeURIComponent(KMA.key):KMA.key;
+async function lbGet(path,params){const q=new URLSearchParams(Object.assign({serviceKey:lbKey(),pageNo:'1',numOfRows:'500'},params));let tx='';
+  try{const r=await fetch(LBASE+path+'?'+q,{cache:'no-store'});tx=await r.text()}catch(e){throw Object.assign(new Error('bus'),{code:'net'})}
+  const d=new DOMParser().parseFromString(tx,'text/xml'),rc=d.querySelector('msgHeader resultCode, resultCode');
+  if(!rc){const e=d.querySelector('returnReasonCode, errMsg');throw Object.assign(new Error('bus'),{code:e?e.textContent.trim():'bad'})}
+  if(!/^0+$/.test(rc.textContent.trim()))return[];
+  return[...d.querySelectorAll('itemList')].map(it=>{const o={};for(const c of it.children)o[c.tagName]=c.textContent.trim();return o})}
+
+// 정류소 좌표는 중부원점 TM(베셀 타원체) 값이야. 같은 이름으로 쓰이는 방식이 몇 가지라, 지도의 OpenStreetMap 버스정류장과 가장 잘 맞는 방식을 골라
+const D2R=Math.PI/180;
+function invTM(x,y,lon0,a,f){const e2=f*(2-f),ep2=e2/(1-e2),P0=38*D2R,k=1-e2/4-3*e2*e2/64-5*e2**3/256;
+  const Mf=p=>a*(k*p-(3*e2/8+3*e2*e2/32+45*e2**3/1024)*Math.sin(2*p)+(15*e2*e2/256+45*e2**3/1024)*Math.sin(4*p)-(35*e2**3/3072)*Math.sin(6*p));
+  const mu=(Mf(P0)+(y-500000))/(a*k),e1=(1-Math.sqrt(1-e2))/(1+Math.sqrt(1-e2));
+  const p1=mu+(3*e1/2-27*e1**3/32)*Math.sin(2*mu)+(21*e1*e1/16-55*e1**4/32)*Math.sin(4*mu)+(151*e1**3/96)*Math.sin(6*mu)+(1097*e1**4/512)*Math.sin(8*mu);
+  const s=Math.sin(p1),c=Math.cos(p1),C1=ep2*c*c,T1=Math.tan(p1)**2,N1=a/Math.sqrt(1-e2*s*s),R1=a*(1-e2)/(1-e2*s*s)**1.5,D=(x-200000)/N1;
+  const lat=p1-(N1*Math.tan(p1)/R1)*(D*D/2-(5+3*T1+10*C1-4*C1*C1-9*ep2)*D**4/24+(61+90*T1+298*C1+45*T1*T1-252*ep2-3*C1*C1)*D**6/720);
+  const lon=lon0*D2R+(D-(1+2*T1+C1)*D**3/6+(5-2*C1+28*T1-3*C1*C1+8*ep2+24*T1*T1)*D**5/120)/c;return[lat/D2R,lon/D2R]}
+function bes2wgs(lat,lon){const a=6377397.155,f=1/299.1528128,e2=f*(2-f),p=lat*D2R,l=lon*D2R,N=a/Math.sqrt(1-e2*Math.sin(p)**2);
+  const X=N*Math.cos(p)*Math.cos(l),Y=N*Math.cos(p)*Math.sin(l),Z=N*(1-e2)*Math.sin(p),r=D2R/3600,rx=1.16*r,ry=-2.31*r,rz=-1.63*r,k=1+6.43e-6;
+  const X2=-115.8+k*(X-rz*Y+ry*Z),Y2=474.99+k*(rz*X+Y-rx*Z),Z2=674.11+k*(-ry*X+rx*Y+Z);
+  const A=6378137,F=1/298.257223563,E2=F*(2-F),q=Math.hypot(X2,Y2);let la=Math.atan2(Z2,q*(1-E2));
+  for(let i=0;i<6;i++){const n=A/Math.sqrt(1-E2*Math.sin(la)**2),h=q/Math.cos(la)-n;la=Math.atan2(Z2,q*(1-E2*n/(n+h)))}return[la/D2R,Math.atan2(Y2,X2)/D2R]}
+const LBTF={
+  besA:(x,y)=>bes2wgs(...invTM(x,y,127,6377397.155,1/299.1528128)),
+  besB:(x,y)=>bes2wgs(...invTM(x,y,127.0028902777778,6377397.155,1/299.1528128)),
+  grs:(x,y)=>invTM(x,y,127,6378137,1/298.257222101)};
+const inMap=p=>p[0]>-400&&p[0]<W+400&&p[1]>-400&&p[1]<H+400;
+function lbCalib(stops){let best=null;
+  for(const k in LBTF){const ds=[];for(const s of stops){const p=geoToMap(...LBTF[k](s.x,s.y));if(!inMap(p))continue;let b=1e9;for(const o of M.stop){const d=Math.hypot(o[0]-p[0],o[1]-p[1]);if(d<b)b=d}ds.push(b)}
+    if(ds.length<3)continue;ds.sort((a,b)=>a-b);const med=ds[ds.length>>1];if(!best||med<best.med)best={k,med,n:ds.length}}
+  return best}
+function lbPlace(stops,k){for(const s of stops){const p=geoToMap(...LBTF[k](s.x,s.y));s.px=p[0];s.py=p[1];
+  // 같은 이름의 OpenStreetMap 정류장이 60m 안에 있으면 그 자리에 맞춰
+  let b=240,q=null;for(const o of M.stop){if(o[2]&&o[2].replace(/\s/g,'')===s.nm.replace(/\s/g,'')){const d=Math.hypot(o[0]-p[0],o[1]-p[1]);if(d<b){b=d;q=o}}}if(q){s.px=q[0];s.py=q[1]}}}
+
+async function lbRoutes(){let c=null;try{c=JSON.parse(localStorage.getItem('masil-busroute-v1')||'null')}catch(e){}
+  if(c&&Date.now()-c.at<7*864e5&&c.routes&&BUSR.every(R=>c.routes[R.no]))return c.routes;
+  const out={};for(const R of BUSR){let it=[];for(const q of[R.no,R.no.replace(/^\D+/,'')]){it=(await lbGet('busRouteService/getBusRouteNo',{routeNo:q})).filter(o=>(o.ROUTENO||'').replace(/\s/g,'')===R.no);if(it.length)break}
+    if(!it.length)continue;const id=it[0].ROUTEID,st=await lbGet('busRouteService/getBusRouteSectionList',{routeId:id});
+    out[R.no]={id,stops:st.map(o=>({id:o.BSTOPID,nm:o.BSTOPNM||'',seq:+o.BSTOPSEQ,dir:+o.DIRCD,x:+o.POSX,y:+o.POSY})).filter(s=>isFinite(s.x)&&isFinite(s.y)&&s.x>0)}}
+  if(Object.keys(out).length)try{localStorage.setItem('masil-busroute-v1',JSON.stringify({at:Date.now(),routes:out}))}catch(e){}
+  return out}
+function lbMesh(R){const m=mkBus(R.c);
+  const lab=cnv(160,64,g=>{g.fillStyle=R.c;g.beginPath();g.roundRect(4,6,152,52,14);g.fill();g.fillStyle='#fff';g.font=`700 34px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText(R.no,80,33)});
+  const sp=new T3.Sprite(new T3.SpriteMaterial({map:tex(lab),depthWrite:false}));sp.scale.set(36,14.4,1);sp.position.y=30;m.add(sp);buses3.push(m);m.visible=false;return m}
+async function lbPoll(){if(!LB.tf)return;const seen=new Set();let got=0;
+  for(const R of BUSR){const rt=LB.routes[R.no];if(!rt)continue;let it;try{it=await lbGet('busLocationService/getBusRouteLocation',{routeId:rt.id})}catch(e){LB.err=e.code||'bad';continue}got++;
+    for(const o of it){const s=rt.stops.find(q=>q.id===o.LATEST_STOP_ID&&(!o.LATEST_STOPSEQ||q.seq===+o.LATEST_STOPSEQ))||rt.stops.find(q=>q.id===o.LATEST_STOP_ID);if(!s||s.px==null)continue;
+      const nx=rt.stops.find(q=>q.seq===s.seq+1)||s,key=R.no+':'+o.BUSID;seen.add(key);let b=LB.list.find(v=>v.key===key);
+      if(!b){b={live:true,key,R,m:lbMesh(R),x:s.px,y:s.py,on:true};LB.list.push(b)}
+      if(b.s!==s){b.s=s;b.n=nx;b.t0=performance.now()}b.nm=s.nm;b.low=o.LOW_TP_CD==='1';b.last=o.LASTBUSYN==='1'}}
+  for(const b of LB.list)if(!seen.has(b.key))b.gone=true;LB.list=LB.list.filter(b=>{if(b.gone&&got){b.m.visible=false;return false}return true});
+  if(got){LB.ok=true;LB.at=Date.now();LB.err='';const e=$('busnote');if(e)e.textContent='버스는 인천시 버스위치정보로 1분마다 받아 온 위치'}lbDbg()}
+// 마지막으로 지난 정류소에서 다음 정류소 쪽으로 초속 6m쯤으로 가다가, 다음 소식이 올 때까지 85%에서 기다려
+function liveTick(dt,bs){if(LB.ok&&Date.now()-LB.at>6*6e4){LB.ok=false;const e=$('busnote');if(e)e.textContent='버스는 시간표로 계산한 위치';lbDbg()}
+  if(!LB.ok)return;for(const b of bs)if(LB.routes[b.R.no])b.on=false;const now=performance.now();
+  for(const b of LB.list){const s=b.s,n=b.n;if(!s)continue;const L=Math.hypot(n.px-s.px,n.py-s.py),k=L>1?Math.min(.85,(now-b.t0)/1000*24/L):0;
+    const tx=s.px+(n.px-s.px)*k,ty=s.py+(n.py-s.py)*k,f=Math.min(1,dt*2.5);b.x+=(tx-b.x)*f;b.y+=(ty-b.y)*f;if(L>1)b.h=Math.atan2(n.py-s.py,n.px-s.px)}}
+function liveDraw(){for(const b of LB.list){b.m.visible=LB.ok&&b.x>30&&b.x<W-30&&b.y>30&&b.y<H-30;b.m.position.set(X(b.x),0,ZZ(b.y));b.m.rotation.y=-(b.h||0)}}
+function lbDbg(){if(!LB.dbg)return;let e=$('lbdbg');if(!e){e=mkEl('pre',{id:'lbdbg',style:'position:fixed;left:6px;top:60px;z-index:60;max-width:92vw;max-height:40vh;overflow:auto;background:rgba(255,255,255,.88);font:11px/1.35 monospace;padding:6px 8px;border-radius:8px;margin:0;white-space:pre-wrap'});document.body.appendChild(e)}
+  const L=[`상태 ${LB.st} ok=${LB.ok} err=${LB.err||'-'}`,`좌표방식 ${LB.tf||'-'} 중간오차 ${(LB.med/4).toFixed(0)}m`];
+  for(const R of BUSR){const rt=LB.routes[R.no];L.push(`${R.no}: ${rt?('노선 '+rt.id+' · 정류소 '+rt.stops.length+'개 · 지도 안 '+rt.stops.filter(s=>s.px>0&&s.px<W&&s.py>0&&s.py<H).length+'개'):'노선 없음'}`)}
+  for(const b of LB.list.slice(0,12))L.push(` ${b.R.no} ${b.nm} → ${b.n?b.n.nm:''}`);e.textContent=L.join('\n')}
+async function lbStart(){if(!/^https?:$/.test(location.protocol)||!KMA.key)return;LB.st='노선 받는 중';lbDbg();
+  try{LB.routes=await lbRoutes()}catch(e){LB.st='노선 실패';LB.err=e.code||'bad';lbDbg();return}
+  const all=Object.values(LB.routes).flatMap(r=>r.stops),c=lbCalib(all);
+  if(!c||c.med>240){LB.st='좌표 안 맞음';LB.med=c?c.med:0;lbDbg();return}
+  LB.tf=c.k;LB.med=c.med;for(const r of Object.values(LB.routes))lbPlace(r.stops,c.k);LB.st='버스 받는 중';await lbPoll();LB.st='실시간';lbDbg();
+  let act=Date.now(),nxt=0;for(const ev of['pointerdown','keydown','wheel'])addEventListener(ev,()=>{act=Date.now()},{passive:true});
+  setInterval(()=>{const m=minNow(),t=Date.now();if(document.hidden||m>23.5*60||m<4.8*60||t<nxt)return;
+    if(t-act>5*6e4&&t-LB.at<5*6e4-3e3)return;if(LB.err==='22'){nxt=t+36e5;LB.err='22(오늘 사용량 다 씀)';return}lbPoll()},6e4);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-LB.at>6e4)lbPoll()})}
+setTimeout(lbStart,4000);
 // ===== 공원 산책: 공원을 누르면 '산책하기' → 공원 안 길을 따라 천천히 한 바퀴 돌고 처음 자리로 돌아와 =====
 // 한 바퀴 도는 동안은 캐릭터 뒤에서 걷는 눈높이로 보여 줘 (위에서 보기로 언제든 바꿀 수 있어)
 var STR=null,SWV={b:0,yaw:null,cp:null,la:null,fx:0,fy:-1};
@@ -2179,7 +2259,7 @@ function tap(e){
   if(pick){if(!gp)return;pts[pick]=snap(gp,costOf(me));const k=pick;pick=null;if(k==='from'){me.x=pts.from[0];me.y=pts.from[1];me.path=[]}if($('to').value)plan();else note('이제 도착할 곳을 골라 줘.');return}
   const rp=netList().filter(c=>c.sp&&Math.abs(c.sp[0]-px)<26*c.sp[2]+6&&py>c.sp[1]-46*c.sp[2]&&py<c.sp[1]+10)[0];if(rp){realTap(rp);return}
   const p=pals.filter(p=>p.sp&&Math.abs(p.sp[0]-px)<26*p.sp[2]+6&&py>p.sp[1]-46*p.sp[2]&&py<p.sp[1]+10).sort((a,b)=>b.sp[1]-a.sp[1])[0];if(p){p.path=[];p.wait=14;setWho(p);close();route(me,p.x+(me.x<p.x?-40:40),p.y);follow=true;goal=null;p.fl=me.x<p.x;return}
-  const bh=busHit(px,py);if(bh){showBus(bh.R);return}
+  const bh=busHit(px,py);if(bh){showBus(bh.R,bh);return}
   {const ex=EX.find(o=>o.sp&&Math.abs(o.sp[0]-px)<13&&Math.abs(o.sp[1]-py)<13);if(ex){showPlace(stnOf(ex.st));return}}
   const h=PL.find(b=>b.hr&&px>b.hr[0]&&px<b.hr[2]&&py>b.hr[1]&&py<b.hr[3]);if(h){showPlace(h);return}
   const o=pickB(px,py);if(o){showBuilding(o);return}
@@ -2202,7 +2282,7 @@ function step(dt){
   pals.forEach((p,i)=>{walk(p,p.with>0?200:64+i*4,dt);
     if(p.with>0){p.with-=dt;p.re=(p.re||0)-dt;if(p.re<0){p.re=.7+i*.04;const f=pals.filter(q=>q.with>0).indexOf(p),o=[[-50,0],[50,0],[-28,34],[28,34],[-80,24],[80,24],[0,52],[-54,56]][f%8];if(Math.hypot(me.x+o[0]-p.x,me.y+o[1]-p.y)>34)route(p,me.x+o[0],me.y+o[1]);if(!p.path.length)p.fl=me.x<p.x}return}
     if(!p.path.length){p.wait-=dt;if(p.wait<0&&who!==p){p.wait=3+Math.random()*6;const n=spots.filter(s=>Math.hypot(s[0]-p.x,s[1]-p.y)<1000),s=any(n.length?n:spots);route(p,s[0]+Math.random()*60-30,s[1]+Math.random()*16);if(Math.random()<.25)talk(p,any(['스타벅스 갈까?','떡볶이 먹고 싶다','도서관 가자','룰루랄라','버스 온다!','배고파~']))}}});
-  busTick(buses);
+  busTick(buses);liveTick(dt,buses);
   if(mark&&(mark.t-=dt)<0)mark=null;
   // 길찾기 미리보기 중에 캐릭터가 움직이면(지도를 눌러 걸었을 때 등) 지금 자리에서 다시 찾아 출발 표시를 캐릭터에 맞춰
   if(trip&&!me.goal&&$('from').value==='me'&&Math.hypot(me.x-trip.p[0][0],me.y-trip.p[0][1])>30){replanT-=dt;if(replanT<0){replanT=.6;plan(1)}}else replanT=0;
@@ -2227,7 +2307,7 @@ function draw(t){
   const fh=vh-bt-tp,side=!sheet.hidden&&vw>=900,sx=side?(vw-Math.min(560,vw-20))/4:vw/2,sy=side?tp+(vh-tp)*.55:fh>140?tp+fh*(sheet.hidden?.62:.55):tp+80,fx=follow?me.x:goal?goal.x:null,fy=follow?me.y:goal?goal.y:null;
   if(fx!==null&&!(drag&&drag.moved)){const tx=fx-(sx-vw/2)/Z,ty=fy-(sy-vh/2)/(Z*Math.sin(pitch()));if(calm){tgt.x=tx;tgt.y=ty}else{const kf=1-Math.exp(-dt*9);tgt.x+=(tx-tgt.x)*kf;tgt.y+=(ty-tgt.y)*kf}}
   clampT();light3(dark);wxLight();setCam();treeLOD(WE>0?Math.max(Z,1):Z,WE>0?wx0:tgt.x,WE>0?wy0:tgt.y);cutTick();wxTick(dt);cloudTick(dt);if(!calm){placeClouds(dt);tick3(dt)}
-  for(const b of buses){const p=pos(b.r,b.s);b.m.visible=b.on&&p[0]>30&&p[0]<W-30&&p[1]>30&&p[1]<H-30;b.m.position.set(X(p[0]),0,ZZ(p[1]));b.m.rotation.y=-p[2]}
+  for(const b of buses){const p=pos(b.r,b.s);b.m.visible=b.on&&p[0]>30&&p[0]<W-30&&p[1]>30&&p[1]<H-30;b.m.position.set(X(p[0]),0,ZZ(p[1]));b.m.rotation.y=-p[2]}liveDraw();
   {const ms=project(me.x,me.y);const f=ms?1-ms[1]/vh:.4;TSH.uniforms.focus.value=TSV.uniforms.focus.value=Math.max(.15,Math.min(.85,f));
    // 흐림은 화면 위쪽 먼 곳에만, 멀리 보기에서는 없음
    const fz=fitZ(),a=Z<fz*1.5?0:Math.min(1.5,(Z-fz*1.5)/((zn-fz*1.5)||1)*1.5);TSH.uniforms.amt.value=TSV.uniforms.amt.value=a*(1-WE);TSH.uniforms.band.value=TSV.uniforms.band.value=.2;
